@@ -45,7 +45,9 @@ jobs:
           sed -i '/Menu_Loop();/i\	if (!AHBPROT_DISABLED) {\n\t\tputs("Experimental YAWM: AHB access unavailable. No WADs will be installed.");\n\t\tWaitButtons();\n\t\tFatUnmount();\n\t\tRestart_Wait();\n\t\treturn 1;\n\t}' source/wad-manager.c
           grep -q 'yawm_cleanrip_enable_ahb();' source/wad-manager.c
           grep -q 'No WADs will be installed' source/wad-manager.c
-          git diff -- source/wad-manager.c
+          # Fix upstream Title_GetSize freeing an undeclared variable instead of its allocated TMD.
+          sed -i '/^s32 Title_GetSize(/,/^}/ s/free(view);/free(p_tmd);/' source/title.c
+          git diff -- source/wad-manager.c source/title.c
       - name: Check Wii development libraries
         shell: bash
         run: |
