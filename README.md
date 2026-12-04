@@ -12,6 +12,15 @@ WiiRevive AHB is an unofficial adaptation of YAWM ModMii Edition with hardware-a
 - Refuses to proceed to its main menu if AHB access is unavailable.
 - Includes a plain startup diagnostic screen intended to improve readability.
 
+## How it was launched (tested method)
+
+1. Launch the original YAWM via LetterBomb using ModMii's HackMii Solutions setup.
+2. From the original YAWM, launch the modified WiiRevive AHB `boot.dol` from the SD card.
+3. Check that the diagnostic screen reports **AHB ACCESS: ENABLED** and **Running on IOS58**.
+4. Continue to the WAD manager and select the compatible, authorized WADs you need to install. Do not uninstall system IOS files.
+
+This is the launch sequence reported by the original tester. It does not guarantee compatibility with every WAD or Wii console.
+
 ## Real-world test
 
 On December 4, 2026, one original Wii with a persistent HackMii Installer failure successfully launched this modified YAWM and displayed **AHB ACCESS: ENABLED** and **Running on IOS58**. The tester reported successful installation of a homebrew channel and a WiiWare title. The tester subsequently accessed the separate d2x cIOS Installer and reported successful installation of cIOS slots 248–251.
