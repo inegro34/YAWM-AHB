@@ -47,7 +47,12 @@ jobs:
           grep -q 'No WADs will be installed' source/wad-manager.c
           # Fix upstream Title_GetSize freeing an undeclared variable instead of its allocated TMD.
           sed -i '/^s32 Title_GetSize(/,/^}/ s/free(view);/free(p_tmd);/' source/title.c
-          git diff -- source/wad-manager.c source/title.c
+          # Plain console with overscan margins; avoid drawing artwork over text.
+          sed -i 's/^#define CONSOLE_XCOORD.*/#define CONSOLE_XCOORD 48/; s/^#define CONSOLE_YCOORD.*/#define CONSOLE_YCOORD 64/; s/^#define CONSOLE_WIDTH.*/#define CONSOLE_WIDTH 544/; s/^#define CONSOLE_HEIGHT.*/#define CONSOLE_HEIGHT 352/' source/gui.c
+          sed -i 's/Gui_DrawBackground();/\/\* Plain diagnostic display. \*\//' source/wad-manager.c
+          sed -i '/Menu_Loop();/i\	Con_Clear();\n\tprintf("\\n\\n\\n\\n    AHB ACCESS: ENABLED\\n\\n    Running on IOS%u\\n\\n    Press a button to continue.\\n", (unsigned)IOS_GetVersion());\n\tfflush(stdout);\n\tWaitButtons();\n\tCon_Clear();' source/wad-manager.c
+          sed -i 's/puts("Experimental YAWM: AHB access unavailable. No WADs will be installed.");/Con_Clear(); puts("\\n\\n\\n\\n    AHB ACCESS: DISABLED\\n\\n    No WADs will be installed.");/' source/wad-manager.c
+          git diff -- source/wad-manager.c source/title.c source/gui.c
       - name: Check Wii development libraries
         shell: bash
         run: |
