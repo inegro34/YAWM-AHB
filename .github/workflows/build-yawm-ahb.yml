@@ -1,0 +1,76 @@
+
+    
+  
+name: Build experimental Wii YAWM AHB
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-yawm-ahb.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitppc:20230110
+    steps:
+      - name: Fetch YAWM source
+        uses: actions/checkout@v4
+        with:
+          repository: modmii/YAWM-ModMii-Edition
+          ref: modmii-edition
+          path: yawm
+          persist-credentials: false
+      - name: Fetch CleanRip source
+        uses: actions/checkout@v4
+        with:
+          repository: emukidid/cleanrip
+          ref: '2.4.1'
+          path: cleanrip
+          persist-credentials: false
+      - name: Integrate hardware-access initialization
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f cleanrip/source/ios.c
+          test -f cleanrip/include/ios.h
+          cp cleanrip/source/ios.c yawm/source/cleanrip_ahb.c
+          cp cleanrip/include/ios.h yawm/include/cleanrip_ahb.h
+          sed -i 's/#include "ios.h"/#include "cleanrip_ahb.h"/' yawm/source/cleanrip_ahb.c
+          sed -i 's/\bdisable_ahbprot\b/yawm_cleanrip_enable_ahb/g; s/\bis_dolphin\b/yawm_cleanrip_is_dolphin/g' yawm/source/cleanrip_ahb.c yawm/include/cleanrip_ahb.h
+          sed -i '1i#include <stdbool.h>\n#include <gccore.h>' yawm/source/cleanrip_ahb.c
+          sed -i '1i#include <stdbool.h>' yawm/include/cleanrip_ahb.h
+          cd yawm
+          test "$(grep -c 'ES_GetBoot2Version(&boot2version);' source/wad-manager.c)" = 1
+          test "$(grep -c 'Menu_Loop();' source/wad-manager.c)" = 1
+          sed -i '/#include "iospatch.h"/a #include "cleanrip_ahb.h"' source/wad-manager.c
+          sed -i '/ES_GetBoot2Version(\&boot2version);/i\	/* Experimental startup: acquire access before the original IOS fallback. */\n\tif (!AHBPROT_DISABLED) {\n\t\tif (IOS_GetVersion() != 58) IOS_ReloadIOS(58);\n\t\tif (IOS_GetVersion() == 58) yawm_cleanrip_enable_ahb();\n\t}' source/wad-manager.c
+          sed -i '/Menu_Loop();/i\	if (!AHBPROT_DISABLED) {\n\t\tputs("Experimental YAWM: AHB access unavailable. No WADs will be installed.");\n\t\tWaitButtons();\n\t\tFatUnmount();\n\t\tRestart_Wait();\n\t\treturn 1;\n\t}' source/wad-manager.c
+          grep -q 'yawm_cleanrip_enable_ahb();' source/wad-manager.c
+          grep -q 'No WADs will be installed' source/wad-manager.c
+          git diff -- source/wad-manager.c
+      - name: Compile
+        working-directory: yawm
+        run: make
+      - name: Package build and corresponding source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          cp yawm/boot.dol output/boot.dol
+          cp yawm/boot.elf output/yawm-ahb.elf
+          git -C yawm rev-parse HEAD > output/yawm-source-revision.txt
+          git -C cleanrip rev-parse HEAD > output/cleanrip-source-revision.txt
+          printf '%s\n' 'Experimental, not hardware tested. Original YAWM by its upstream contributors; hardware-access routine from CleanRip by Aeplet and contributors. See included sources and upstream licenses.' > output/README.txt
+          mkdir -p source-package
+          cp -a yawm/source yawm/include yawm/data yawm/lib yawm/Makefile yawm/LICENSE yawm/README.md source-package/
+          cp -a cleanrip/source/ios.c source-package/cleanrip-original-ios.c
+          for f in cleanrip/LICENSE* cleanrip/COPYING*; do if test -f "$f"; then cp "$f" "source-package/cleanrip-$(basename "$f")"; fi; done
+          tar -czf output/source.tar.gz -C source-package .
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: YAWM-AHB-experimental
+          path: output/
+          if-no-files-found: error
+
