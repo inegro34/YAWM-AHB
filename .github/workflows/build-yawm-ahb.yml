@@ -1,4 +1,4 @@
-name: Build experimental Wii YAWM AHB
+name: Build WiiRevive AHB
 on:
   workflow_dispatch:
   push:
@@ -71,7 +71,7 @@ jobs:
           cp yawm/boot.elf output/yawm-ahb.elf
           git -C yawm rev-parse HEAD > output/yawm-source-revision.txt
           git -C cleanrip rev-parse HEAD > output/cleanrip-source-revision.txt
-          printf '%s\n' 'Experimental, not hardware tested. Original YAWM by its upstream contributors; hardware-access routine from CleanRip by Aeplet and contributors. See included sources and upstream licenses.' > output/README.txt
+          printf '%s\n' 'WiiRevive AHB: experimental recovery WAD manager. Limited original Wii testing; HackMii failure persisted. Original YAWM and CleanRip by their respective contributors. See included sources and upstream licenses.' > output/README.txt
           mkdir -p source-package
           cp -a yawm/source yawm/include yawm/data yawm/lib yawm/Makefile yawm/LICENSE yawm/README.md source-package/
           cp -a cleanrip/source/ios.c source-package/cleanrip-original-ios.c
@@ -80,7 +80,7 @@ jobs:
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
-          name: YAWM-AHB-experimental
+          name: WiiRevive-AHB-experimental
           path: output/
           if-no-files-found: error
 
